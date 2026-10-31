@@ -1,0 +1,123 @@
+// Local dev SQLite pe chalta hai. Postgres pe jaane ke liye:
+//   provider = "postgresql" aur .env mein DATABASE_URL badlo, fir `npx prisma migrate dev`.
+// Enums/Json jaan-boojh kar use nahi kiye taaki dono databases pe schema same rahe.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  avatarUrl    String?
+  isSuperhost  Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  listings     Listing[]
+  reservations Reservation[]
+  reviews      Review[]
+  favorites    Favorite[]
+}
+
+model Listing {
+  id            String        @id @default(cuid())
+  title         String
+  description   String
+  placeType     String // "Entire home", "Private room", "Shared room"
+  propertyType  String // "House", "Apartment", "Guesthouse", "Hotel"
+  category      String // home page tabs: "Domes", "Cabins", ...
+  city          String
+  country       String
+  lat           Float
+  lng           Float
+  pricePerNight Int
+  oldPrice      Int?
+  cleaningFee   Int           @default(0)
+  serviceFee    Int           @default(0)
+  maxGuests     Int
+  bedrooms      Int
+  beds          Int
+  baths         Int
+  amenities     String // comma separated
+  instantBook   Boolean       @default(true)
+  rareFind      Boolean       @default(false)
+  // rating breakdown (Reviews component)
+  cleanliness   Float         @default(4.8)
+  accuracy      Float         @default(4.8)
+  communication Float         @default(4.8)
+  location      Float         @default(4.8)
+  checkIn       Float         @default(4.8)
+  value         Float         @default(4.8)
+  createdAt     DateTime      @default(now())
+  hostId        String
+  host          User          @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  images        ListingImage[]
+  sleepAreas    SleepArea[]
+  reviews       Review[]
+  reservations  Reservation[]
+  favorites     Favorite[]
+
+  @@index([category])
+  @@index([city])
+}
+
+model ListingImage {
+  id        String  @id @default(cuid())
+  url       String
+  position  Int     @default(0)
+  listingId String
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+}
+
+model SleepArea {
+  id        String  @id @default(cuid())
+  name      String // "Bedroom 1"
+  beds      String // "1 queen bed"
+  position  Int     @default(0)
+  listingId String
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  rating    Int
+  comment   String
+  createdAt DateTime @default(now())
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Reservation {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  checkIn   DateTime
+  checkOut  DateTime
+  guests    Int
+  nights    Int
+  total     Int
+  status    String   @default("CONFIRMED") // CONFIRMED | CANCELED
+  message   String?
+  createdAt DateTime @default(now())
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Favorite {
+  userId    String
+  listingId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([userId, listingId])
+}
