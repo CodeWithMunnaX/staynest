@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { priceBreakdown } from "../src/lib/format";
 
 const prisma = new PrismaClient();
 
@@ -161,7 +162,7 @@ async function main() {
       }),
     ),
   );
-  await prisma.user.create({
+  const demo = await prisma.user.create({
     data: { name: "Demo User", email: "demo@staynest.test", passwordHash },
   });
 
@@ -228,6 +229,37 @@ async function main() {
       });
     }
   }
+
+  // The demo user starts with trips, a wishlist and one home of their own.
+  const byTitle = (title: string) => prisma.listing.findFirstOrThrow({ where: { title } });
+  const today = Date.parse(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
+  const trips = [
+    { title: "Lakefront A-Frame with Dock", startsIn: 21, nights: 5, code: "DEMOTRIP22" },
+    { title: "Pink City Courtyard Home", startsIn: 60, nights: 3, code: "DEMOTRIP33" },
+    { title: "Himalayan Wooden Cottage", startsIn: -45, nights: 4, code: "DEMOTRIP44" },
+  ];
+  for (const { title, startsIn, nights, code } of trips) {
+    const listing = await byTitle(title);
+    await prisma.reservation.create({
+      data: {
+        code,
+        listingId: listing.id,
+        userId: demo.id,
+        checkIn: new Date(today + startsIn * 86_400_000),
+        checkOut: new Date(today + (startsIn + nights) * 86_400_000),
+        guests: 2,
+        nights,
+        total: priceBreakdown(listing, nights).total,
+      },
+    });
+  }
+  for (const title of ["Whitewashed Cave House", "Redwood Treehouse Hideaway", "Private Island Bungalow"]) {
+    await prisma.favorite.create({ data: { userId: demo.id, listingId: (await byTitle(title)).id } });
+  }
+  await prisma.listing.update({
+    where: { id: (await byTitle("Winery Cottage in Nashik")).id },
+    data: { hostId: demo.id },
+  });
 
   console.log(`Seeded ${LISTINGS.length} listings. Login: demo@staynest.test / password123`);
 }
