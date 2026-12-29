@@ -28,15 +28,29 @@ Built with Next.js 16 (App Router, React 19, Server Actions), Prisma and Tailwin
 
 ## Run locally
 
+You need Node.js 20.12 or newer. There is no database to install.
+
 ```bash
 npm install
-cp .env.example .env     # then set SESSION_SECRET to a long random string
-npx prisma migrate dev   # creates prisma/dev.db (SQLite)
-npm run db:seed          # 48 listings, hosts and reviews
-npm run dev -- -p 3100   # http://localhost:3100
+npm run dev -- -p 3100
 ```
 
-Demo login: `demo@staynest.test` / `password123`
+Open http://localhost:3100
+
+The first start does the setup for you: it creates `.env` with its own `SESSION_SECRET`, creates the SQLite file `prisma/dev.db`, and adds the sample data. Later starts leave your data alone. The photos and the map come from the internet, so stay online.
+
+### Sample data
+
+48 listings with photos and reviews, 5 hosts, 6 guests, and a demo user who already has trips, a wishlist and one home to manage.
+
+| Login | Email | Password |
+|---|---|---|
+| Demo user | `demo@staynest.test` | `password123` |
+| Host | `hope@host.test` | `password123` |
+
+- **Start again with fresh sample data:** `npm run db:seed`. This deletes everything in the database first, including your own users and bookings.
+- **Start with an empty site:** copy `.env.example` to `.env`, set `SESSION_SECRET`, and add `SEED_DEMO=false`. Then run `npx prisma migrate deploy` before `npm run dev`.
+- **Live website:** sample data is only added by `npm run dev`, never by `npm run build` or `npm start`. Do not run `npm run db:seed` on a live database.
 
 ## Pages
 
